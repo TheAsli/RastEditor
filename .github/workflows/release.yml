@@ -24,10 +24,10 @@ jobs:
           test "v$(tr -d '[:space:]' < VERSION)" = "${GITHUB_REF_NAME}"
 
       - name: Lint
-        run: ./scripts/lint-php.sh
+        run: bash scripts/lint-php.sh
 
       - name: Build packages
-        run: ./scripts/build-zips.sh
+        run: bash scripts/build-zips.sh
 
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
