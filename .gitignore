@@ -13,6 +13,9 @@
 *.zip
 *.log
 
+# Local verification screenshots
+/rasteditor-editor-*.png
+
 # Tooling
 /node_modules/
 /.freebuff/
