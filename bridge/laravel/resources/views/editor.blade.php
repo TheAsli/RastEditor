@@ -1,7 +1,8 @@
 @php
-    $uiLocale = strtolower(str_replace('_', '-', (string) (config('rasteditor.locale') ?: app()->getLocale())));
-    $isRtl = str_starts_with($uiLocale, 'fa') || str_starts_with($uiLocale, 'ar') || str_starts_with($uiLocale, 'he');
-    $isFa = str_starts_with($uiLocale, 'fa');
+    $uiLocale = (string) (config('rasteditor.locale') ?: app()->getLocale());
+    $localeKey = strtolower(str_replace('_', '-', $uiLocale));
+    $isRtl = str_starts_with($localeKey, 'fa') || str_starts_with($localeKey, 'ar') || str_starts_with($localeKey, 'he');
+    $isFa = str_starts_with($localeKey, 'fa');
     $t = $isFa ? [
         'save' => 'ذخیره',
         'reload' => 'بارگذاری مجدد',
