@@ -1,0 +1,20 @@
+# Local-only and generated files
+
+# Upstream plugin sources kept for reference
+/elementor.4.4.2/
+/Elementor.Pro.4.2.3/
+/elementor.4.4.2.zip
+
+# Proprietary Pro package: keep on your server, never publish
+/rasteditor-pro/
+
+# Build output
+/dist/
+*.zip
+*.log
+
+# Tooling
+/node_modules/
+/.freebuff/
+.DS_Store
+Thumbs.db

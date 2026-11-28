@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: PHP lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          coverage: none
+
+      - name: Lint first-party PHP
+        run: ./scripts/lint-php.sh
+
+      - name: Verify plugin headers
+        run: |
+          set -e
+          grep -q "Plugin Name: RastEditor" rasteditor/rasteditor.php
+          grep -q "Version: $(tr -d '[:space:]' < VERSION)" rasteditor/rasteditor.php
+
+  package:
+    name: Build packages
+    runs-on: ubuntu-latest
+    needs: lint
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build ZIPs
+        run: ./scripts/build-zips.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rasteditor-package
+          path: dist/*.zip
+          if-no-files-found: error

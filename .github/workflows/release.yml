@@ -1,0 +1,38 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          coverage: none
+
+      - name: Check tag matches VERSION
+        run: |
+          set -e
+          test "v$(tr -d '[:space:]' < VERSION)" = "${GITHUB_REF_NAME}"
+
+      - name: Lint
+        run: ./scripts/lint-php.sh
+
+      - name: Build packages
+        run: ./scripts/build-zips.sh
+
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: RastEditor ${{ github.ref_name }}
+          body_path: CHANGELOG.md
+          files: dist/*.zip
+          generate_release_notes: false
