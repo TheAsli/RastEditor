@@ -16,7 +16,7 @@ while IFS= read -r -d '' file; do
     echo "$out"
     status=1
   fi
-done < <(find rasteditor -type f -name '*.php' \
+done < <(find rasteditor bridge -type f -name '*.php' \
   -not -path '*/vendor/*' -not -path '*/vendor_prefixed/*' -print0)
 
 if [ "$status" -eq 0 ]; then

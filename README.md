@@ -77,6 +77,15 @@ The release workflow builds the plugin ZIPs and publishes a GitHub Release for t
 
 CI runs the same lint plus package build on every push and pull request.
 
+## Laravel integration
+
+`bridge/` contains the connector for a Laravel front end:
+
+- `bridge/wordpress/rasteditor-bridge.php` — signed REST bridge mu-plugin for WordPress.
+- `bridge/laravel/` — Composer package with the HMAC client, editor embed and content routes.
+
+See [bridge/README.md](bridge/README.md) for the full setup, routes, security model and troubleshooting.
+
 ## Licensing
 
 - The RastEditor engine is distributed under GPL-3.0 (see `LICENSE`), inherited from the
