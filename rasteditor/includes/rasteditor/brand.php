@@ -21,6 +21,114 @@ define( 'RASTEDITOR_VERSION', '1.0.0' );
 define( 'RASTEDITOR_BRAND_NAME', 'RastEditor' );
 define( 'RASTEDITOR_BRAND_CREDIT', '© Argneshin · Coded by AsliCode' );
 define( 'RASTEDITOR_BRAND_FOOTER', RASTEDITOR_BRAND_CREDIT . ' · RastEditor v' . RASTEDITOR_VERSION );
+define( 'RASTEDITOR_LANGUAGES_PATH', dirname( __DIR__, 2 ) . '/languages' );
+
+/**
+ * Locale used by the builder interface.
+ *
+ * Defaults to Persian and can be changed with the `RASTEDITOR_LOCALE`
+ * constant or the `rasteditor_ui_locale` filter.
+ *
+ * @return string
+ */
+function rasteditor_get_ui_locale() {
+	$locale = defined( 'RASTEDITOR_LOCALE' ) ? (string) RASTEDITOR_LOCALE : 'fa_IR';
+
+	return (string) apply_filters( 'rasteditor_ui_locale', $locale );
+}
+
+/**
+ * Whether the current request renders a builder screen.
+ *
+ * Works during plugin load (before the admin screen API is available) so the
+ * locale can be forced before Elementor registers its editor assets.
+ *
+ * @return bool
+ */
+function rasteditor_is_builder_request() {
+	if ( ! is_admin() ) {
+		return false;
+	}
+
+	$action = isset( $_GET['action'] ) ? sanitize_key( wp_unslash( $_GET['action'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	if ( 'elementor' === $action || 0 === strpos( $action, 'elementor_' ) ) {
+		return true;
+	}
+
+	$page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	if ( '' !== $page && 0 === strpos( $page, 'elementor' ) ) {
+		return true;
+	}
+
+	return false;
+}
+
+/**
+ * Switch builder requests to the RastEditor UI locale.
+ *
+ * The editor ships its own Persian translation (PHP + JS) so the interface no
+ * longer depends on a language pack being installed in wp-content/languages.
+ *
+ * @return void
+ */
+function rasteditor_bootstrap_locale() {
+	$locale = rasteditor_get_ui_locale();
+
+	if ( '' === $locale || ! rasteditor_is_builder_request() ) {
+		return;
+	}
+
+	add_filter( 'pre_determine_locale', function () use ( $locale ) {
+		return $locale;
+	} );
+
+	$mofile = RASTEDITOR_LANGUAGES_PATH . '/elementor-' . $locale . '.mo';
+	if ( is_readable( $mofile ) ) {
+		load_textdomain( 'elementor', $mofile, $locale );
+	}
+
+	// Elementor and WordPress derive their RTL stylesheets and markup
+	// direction from this global, so set it from the requested locale.
+	$is_rtl = in_array( substr( $locale, 0, 2 ), [ 'fa', 'ar', 'he' ], true );
+	$is_rtl = (bool) apply_filters( 'rasteditor_ui_is_rtl', $is_rtl, $locale );
+
+	$GLOBALS['text_direction'] = $is_rtl ? 'rtl' : 'ltr';
+}
+rasteditor_bootstrap_locale();
+
+add_action( 'init', function () {
+	if ( ! is_admin() || ! rasteditor_is_builder_request() ) {
+		return;
+	}
+
+	load_plugin_textdomain( 'elementor', false, plugin_basename( dirname( __DIR__, 2 ) ) . '/languages' );
+
+	if ( isset( $GLOBALS['wp_locale'] ) && method_exists( $GLOBALS['wp_locale'], 'init' ) ) {
+		$GLOBALS['wp_locale']->init();
+	}
+}, 1 );
+
+/**
+ * Serve script translations from the plugin instead of wp-content/languages.
+ *
+ * WordPress looks for `elementor-{locale}-{hash}.json` in the global language
+ * directory; redirect those lookups to the copy bundled with RastEditor.
+ *
+ * @param string|false $file   Translation file path.
+ * @param string       $handle Script handle.
+ * @param string       $domain Text domain.
+ * @return string|false
+ */
+function rasteditor_filter_script_translation_file( $file, $handle, $domain ) {
+	if ( 'elementor' !== $domain || ! is_string( $file ) || '' === $file ) {
+		return $file;
+	}
+
+	$candidate = RASTEDITOR_LANGUAGES_PATH . '/' . basename( $file );
+
+	return is_readable( $candidate ) ? $candidate : $file;
+}
+add_filter( 'load_script_translation_file', 'rasteditor_filter_script_translation_file', 10, 3 );
 
 /**
  * Replace builder brand names inside a display string.
@@ -34,8 +142,8 @@ function rasteditor_rebrand_text( $text ) {
 	}
 
 	return str_replace(
-		[ 'Elementor Pro', 'Elementor', 'ELEMENTOR' ],
-		[ 'RastEditor Pro', 'RastEditor', 'RASTEDITOR' ],
+		[ 'Elementor Pro', 'Elementor', 'ELEMENTOR', 'المنتور پرو', 'المنتور' ],
+		[ 'RastEditor Pro', 'RastEditor', 'RASTEDITOR', 'RastEditor Pro', 'RastEditor' ],
 		$text
 	);
 }
@@ -199,12 +307,15 @@ function rasteditor_is_builder_admin_screen() {
 			var skip = { SCRIPT: 1, STYLE: 1, NOSCRIPT: 1, TEMPLATE: 1, TEXTAREA: 1, INPUT: 1, SELECT: 1, OPTION: 1, CODE: 1, PRE: 1 };
 
 		function rebrandText( value ) {
-			return value.replace( /Elementor Pro/g, brand + ' Pro' ).replace( /Elementor/g, brand );
+			return value.replace( /Elementor Pro/g, brand + ' Pro' )
+				.replace( /Elementor/g, brand )
+				.replace( /المنتور پرو/g, brand + ' Pro' )
+				.replace( /المنتور/g, brand );
 		}
 
 		function markLogo() {
 			document.querySelectorAll( 'svg title' ).forEach( function ( title ) {
-				if ( ! /RastEditor Logo|Elementor Logo/i.test( title.textContent ) ) {
+				if ( ! /RastEditor Logo|Elementor Logo|لوگو/i.test( title.textContent ) ) {
 					return;
 				}
 				var svg = title.closest( 'svg' );
@@ -218,6 +329,13 @@ function rasteditor_is_builder_admin_screen() {
 				if ( button.getAttribute( 'aria-label' ) !== brand + ' Logo' ) {
 					button.setAttribute( 'aria-label', brand + ' Logo' );
 				}
+			} );
+
+			document.querySelectorAll( 'button[aria-label*="لوگو"], button[aria-label*="Logo"]' ).forEach( function ( button ) {
+				if ( ! button.classList.contains( 'rasteditor-brand-logo' ) ) {
+					button.classList.add( 'rasteditor-brand-logo' );
+				}
+				button.setAttribute( 'aria-label', brand + ' Logo' );
 			} );
 		}
 
@@ -381,9 +499,9 @@ function rasteditor_get_brand_css() {
 		}
 		#adminmenu li[class*="toplevel_page_elementor"] .wp-menu-image img { opacity: 0 !important; }
 		#adminmenu li[class*="toplevel_page_elementor"] .wp-menu-image:before { content: "" !important; }
-		button[aria-label*="Logo"], .rasteditor-brand-logo { position: relative; }
-		button[aria-label*="Logo"] svg, .rasteditor-brand-logo svg { visibility: hidden !important; }
-		button[aria-label*="Logo"]::after, .rasteditor-brand-logo::after {
+		button[aria-label*="Logo"], button[aria-label*="لوگو"], .rasteditor-brand-logo { position: relative; }
+		button[aria-label*="Logo"] svg, button[aria-label*="لوگو"] svg, .rasteditor-brand-logo svg { visibility: hidden !important; }
+		button[aria-label*="Logo"]::after, button[aria-label*="لوگو"]::after, .rasteditor-brand-logo::after {
 			content: "";
 			position: absolute;
 			inset: 0;

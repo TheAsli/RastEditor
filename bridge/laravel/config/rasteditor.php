@@ -57,6 +57,17 @@ return [
     */
     'panel_title' => env('RASTEDITOR_PANEL_TITLE', 'RastEditor'),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Embed UI locale
+    |--------------------------------------------------------------------------
+    |
+    | Locale used for the editor toolbar and status messages. Null falls back
+    | to the Laravel application locale. Persian (`fa`) renders RTL.
+    |
+    */
+    'locale' => env('RASTEDITOR_LOCALE'),
+
     'iframe_height' => env('RASTEDITOR_IFRAME_HEIGHT', 'calc(100vh - 64px)'),
 
     'return_url' => env('RASTEDITOR_RETURN_URL'),

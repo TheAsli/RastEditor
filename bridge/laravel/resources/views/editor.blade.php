@@ -1,5 +1,37 @@
+@php
+    $uiLocale = strtolower(str_replace('_', '-', (string) (config('rasteditor.locale') ?: app()->getLocale())));
+    $isRtl = str_starts_with($uiLocale, 'fa') || str_starts_with($uiLocale, 'ar') || str_starts_with($uiLocale, 'he');
+    $isFa = str_starts_with($uiLocale, 'fa');
+    $t = $isFa ? [
+        'save' => 'ذخیره',
+        'reload' => 'بارگذاری مجدد',
+        'open' => 'باز کردن در وردپرس',
+        'ready' => 'آماده',
+        'saving' => 'در حال ذخیره…',
+        'saved' => 'ذخیره شد',
+        'error' => 'خطا',
+        'closed' => 'بسته شد',
+        'loading' => 'در حال بارگذاری…',
+        'reloading' => 'در حال بارگذاری مجدد…',
+        'unavailable' => 'در دسترس نیست',
+        'backend_error' => 'بک‌اند ادیتور در دسترس نیست',
+    ] : [
+        'save' => 'Save',
+        'reload' => 'Reload',
+        'open' => 'Open in WordPress',
+        'ready' => 'Ready',
+        'saving' => 'Saving…',
+        'saved' => 'Saved',
+        'error' => 'Error',
+        'closed' => 'Closed',
+        'loading' => 'Loading…',
+        'reloading' => 'Reloading…',
+        'unavailable' => 'Unavailable',
+        'backend_error' => 'Editor backend unavailable',
+    ];
+@endphp
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ in_array(app()->getLocale(), ['fa', 'ar', 'he'], true) ? 'rtl' : 'ltr' }}">
+<html lang="{{ str_replace('_', '-', $uiLocale) }}" dir="{{ $isRtl ? 'rtl' : 'ltr' }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -33,16 +65,16 @@
         <span class="rasteditor-bar__title">{{ $panelTitle }} · {{ $title }}</span>
         <span class="rasteditor-bar__meta">#{{ $pageId }}</span>
         <span class="rasteditor-state" id="rasteditor-state">—</span>
-        <button type="button" id="rasteditor-save">Save</button>
-        <button type="button" id="rasteditor-reload">Reload</button>
+        <button type="button" id="rasteditor-save">{{ $t['save'] }}</button>
+        <button type="button" id="rasteditor-reload">{{ $t['reload'] }}</button>
         @if ($editUrl !== '')
-            <a href="{{ $editUrl }}" target="_blank" rel="noopener">Open in WordPress</a>
+            <a href="{{ $editUrl }}" target="_blank" rel="noopener">{{ $t['open'] }}</a>
         @endif
     </div>
 
     @if ($error)
         <div class="rasteditor-error" role="alert">
-            <h1>Editor backend unavailable</h1>
+            <h1>{{ $t['backend_error'] }}</h1>
             <p>{{ $error }}</p>
             <p><code>{{ config('rasteditor.base_url') }}</code></p>
         </div>
@@ -67,6 +99,7 @@
         var reloadButton = document.getElementById( 'rasteditor-reload' );
         var targetOrigin = @json( $origin );
         var sessionRoute = @json( $sessionRoute );
+        var labels = @json( $t );
         var csrf = document.querySelector( 'meta[name="csrf-token"]' ).content;
 
         function setState( text ) {
@@ -77,7 +110,7 @@
             try {
                 frame.contentWindow.postMessage( { type: type }, targetOrigin || '*' );
             } catch ( error ) {
-                setState( 'Unavailable' );
+                setState( labels.unavailable );
             }
         }
 
@@ -89,23 +122,23 @@
                 return;
             }
             if ( event.data.type === 'rasteditor:ready' ) {
-                setState( 'Ready' );
+                setState( labels.ready );
             } else if ( event.data.type === 'rasteditor:saved' ) {
-                setState( 'Saved' );
+                setState( labels.saved );
             } else if ( event.data.type === 'rasteditor:error' ) {
-                setState( 'Error' );
+                setState( labels.error );
             } else if ( event.data.type === 'rasteditor:closed' ) {
-                setState( 'Closed' );
+                setState( labels.closed );
             }
         } );
 
         saveButton.addEventListener( 'click', function () {
-            setState( 'Saving…' );
+            setState( labels.saving );
             send( 'rasteditor:save' );
         } );
 
         reloadButton.addEventListener( 'click', function () {
-            setState( 'Reloading…' );
+            setState( labels.reloading );
             fetch( sessionRoute, {
                 method: 'POST',
                 credentials: 'same-origin',
@@ -118,18 +151,18 @@
             } ).then( function ( data ) {
                 if ( data.url ) {
                     frame.src = data.url;
-                    setState( 'Ready' );
+                    setState( labels.ready );
                 } else {
-                    setState( 'Error' );
+                    setState( labels.error );
                 }
             } ).catch( function () {
-                setState( 'Error' );
+                setState( labels.error );
             } );
         } );
 
         frame.addEventListener( 'load', function () {
             if ( '—' === state.textContent ) {
-                setState( 'Loading…' );
+                setState( labels.loading );
             }
         } );
     } )();

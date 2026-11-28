@@ -139,6 +139,8 @@ RASTEDITOR_TIMEOUT=15
 RASTEDITOR_CACHE_TTL=300
 RASTEDITOR_PANEL_TITLE=RastEditor
 RASTEDITOR_IFRAME_HEIGHT=calc(100vh - 64px)
+# زبان نوار ابزار embed؛ خالی = زبان اپ لاراول (fa → RTL)
+RASTEDITOR_LOCALE=fa
 # RASTEDITOR_RETURN_URL=https://app.example.com/admin/pages
 ```
 
@@ -255,6 +257,27 @@ $html = Cache::remember("page:about:html", 300, fn () => RastEditor::html(12));
 دکمه‌ی Save در نوار ابزار پیام `rasteditor:save` را به ادیتور می‌فرستد و همان مسیر ذخیره‌ی خود Elementor را اجرا می‌کند.
 
 ---
+
+## 5.4 فارسی و راست‌به‌چپ
+
+رابط ادیتور به‌صورت پیش‌فرض فارسی (`fa_IR`) و RTL است:
+
+- بسته ترجمه فارسی (PHP و JS) داخل `rasteditor/languages/` قرار دارد و به زبان‌پک وردپرس وابسته نیست.
+- locale ادیتور با ثابت `RASTEDITOR_LOCALE` یا فیلتر `rasteditor_ui_locale` قابل تغییر است:
+
+```php
+// wp-config.php
+define( 'RASTEDITOR_LOCALE', 'fa_IR' );
+```
+
+```php
+add_filter( 'rasteditor_ui_locale', fn () => 'en_US' );
+add_filter( 'rasteditor_ui_is_rtl', fn ( $rtl, $locale ) => 'fa' === substr( $locale, 0, 2 ), 10, 2 );
+```
+
+- جهت صفحه، CSSهای `-rtl` المنتور و `dir="rtl"` به‌صورت خودکار فعال می‌شوند.
+- نوار ابزار embed شده در لاراول از `RASTEDITOR_LOCALE` (یا locale اپ) پیروی می‌کند؛ `fa` برچسب‌ها را فارسی و چیدمان را RTL می‌کند.
+- برای صفحه‌های قدیمی که با کش ذخیره شده‌اند، یک‌بار `?fresh=1` یا پاک‌سازی کش لاراول کافی است.
 
 ## 6. امنیت
 

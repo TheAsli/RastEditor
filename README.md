@@ -77,6 +77,20 @@ The release workflow builds the plugin ZIPs and publishes a GitHub Release for t
 
 CI runs the same lint plus package build on every push and pull request.
 
+## Persian UI and RTL
+
+The builder interface ships a bundled Persian translation and RTL layout:
+
+- `rasteditor/languages/` contains the Persian PHP and JavaScript translations, so no WordPress language pack is required.
+- The editor locale defaults to `fa_IR`; override it with the `RASTEDITOR_LOCALE` constant or the `rasteditor_ui_locale` filter.
+- Direction is derived from the locale (`fa`, `ar`, `he` are RTL) and can be overridden with `rasteditor_ui_is_rtl`.
+- Elementor/WordPress RTL stylesheets, the editor markup direction and the embed toolbar all follow it.
+
+```php
+// wp-config.php
+define( 'RASTEDITOR_LOCALE', 'fa_IR' );
+```
+
 ## Laravel integration
 
 `bridge/` contains the connector for a Laravel front end:
